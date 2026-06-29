@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Focus Audio Generator</title>
+    <style>
+        :root {
+            --primary-bg: #0d1117;
+            --panel-bg: #161b22;
+            --accent: #58a6ff;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --success: #2ea44f;
+            --warning: #dbab09;
+            --energy-color: #ff9a00;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--primary-bg);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .master-container {
+            width: 90vw;
+            max-width: 1200px;
+            background-color: var(--panel-bg);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transform: perspective(1000px) rotateX(1deg);
+            transition: var(--transition);
+        }
+
+        .master-container:hover {
+            transform: perspective(1000px) rotateX(0deg);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.6);
+        }
+
+        .diagram-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+
+        h1, h2 {
+            margin-top: 0;
+            letter-spacing: -0.5px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        .control-panel {
+            grid-column: 1 / 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .section-box {
+            background: rgba(0,0,0,0.2);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .control-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            outline: none;
+            opacity: 0.8;
+            transition: opacity .2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(88, 166, 255, 0.5);
+            transition: var(--transition);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            box-shadow: 0 0 20px var(--accent);
+            transform: scale(1.1);
+        }
+
+        input[type="number"] {
+            background-color: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 6px;
+            width: 80px;
+            text-align: center;
+        }
+
+        .frequency-display {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--success);
+            font-family: 'Courier New', Courier, monospace;
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+
+        .unit {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: normal;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: var(--transition);
+            width: 100%;
+        }
+
+        .btn-start { background-color: var(--success); color: white; }
+        .btn-start:hover { background-color: #3fb950; box-shadow: 0 0 15px rgba(46, 164, 79, 0.5); }
+        .btn-stop { background-color: #d12a2a; color: white; }
+        .btn-stop:hover { background-color: #e04c4c; box-shadow: 0 0 15px rgba(209, 42, 42, 0.5); }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            background-color: rgba(255,255,255,0.05);
+            color: var(--text-main);
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .diagram-visual {
+            grid-column: 2 / 3;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        #visualizer {
+            width: 100%;
+            height: 300px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+        }
+
+        .energetic-label {
+            position: absolute;
+            bottom: -30px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--primary-bg);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--warning);
+            color: var(--warning);
+            font-weight: 700;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--warning);
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="master-container" id="diagram-window">
+        <h1>Focus Audio Generator</h1>
+        <p class="subtitle">Interactive spatial and frequency controls for subjective relaxation and ambient listening.</p>
+        
+        <div class="diagram-grid">
+            
+            <div class="control-panel">
+                <div class="section-box">
+                    <div>
+                        <span class="frequency-display" id="freq-value">440</span>
+                        <span class="unit">Hz</span>
+                    </div>
+                    <label for="freq-slider">Base Frequency (Hz)</label>
+                    <input type="range" id="freq-slider" min="20" max="2000" value="440" step="1">
+                </div>
+
+                <div class="section-box control-group">
+                    <div style="flex-grow: 1;">
+                        <label for="pan-slider">Spatial Depth (Stereo Pan)</label>
+                        <input type="range" id="pan-slider" min="-1" max="1" value="0" step="0.01">
+                        <small style="color: var(--text-muted); display:flex; justify-content: space-between;">
+                            <span>Left</span><span>Center</span><span>Right</span>
+                        </small>
+                    </div>
+                </div>
+
+                <div class="section-box control-group">
+                    <div style="width: 100%;">
+                        <label for="binaural-offset">Secondary Oscillator Offset (Hz)</label>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0;">Adds a slight frequency shift to create a rhythmic beating effect.</p>
+                        <input type="number" id="binaural-offset" min="0" max="40" value="0" step="0.5">
+                    </div>
+                    <div style="width: 100%;">
+                        <label for="waveform-type">Waveform Profile</label>
+                        <select id="waveform-type">
+                            <option value="sine">Sine (Smooth)</option>
+                            <option value="triangle">Triangle (Mellow)</option>
+                            <option value="sawtooth">Sawtooth (Sharp)</option>
+                            <option value="square">Square (Rich)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="section-box">
+                    <button id="btn-toggle" class="btn-start">ACTIVATE AUDIO</button>
+                </div>
+            </div>
+
+            <div class="diagram-visual">
+                <div class="section-box" style="padding: 0; position: relative; width: 100%;">
+                    <canvas id="visualizer"></canvas>
+                    <div class="energetic-label">Real-Time Waveform Visualizer</div>
+                    
+                    <div class="status-badge" id="audio-status">
+                        <span class="status-dot"></span>
+                        Audio: Standby
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let audioContext;
+        let oscMain, oscSub;
+        let pannerMain, pannerSub;
+        let masterGain;
+        let analyser;
+        let dataArray;
+        let isPlaying = false;
+
+        const freqSlider = document.getElementById('freq-slider');
+        const freqDisplay = document.getElementById('freq-value');
+        const panSlider = document.getElementById('pan-slider');
+        const offsetInput = document.getElementById('binaural-offset');
+        const waveformSelect = document.getElementById('waveform-type');
+        const toggleBtn = document.getElementById('btn-toggle');
+        const statusBadge = document.getElementById('audio-status');
+        const canvas = document.getElementById('visualizer');
+        const canvasCtx = canvas.getContext('2d');
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupVisualizer();
+            freqDisplay.innerText = freqSlider.value;
+            
+            freqSlider.addEventListener('input', updateAudioParameters);
+            panSlider.addEventListener('input', updateAudioParameters);
+            offsetInput.addEventListener('change', updateAudioParameters);
+            waveformSelect.addEventListener('change', updateAudioParameters);
+            toggleBtn.addEventListener('click', toggleAudio);
+            window.addEventListener('resize', setupVisualizer);
+        });
+
+        function toggleAudio() {
+            if (!isPlaying) {
+                if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                startAudio();
+            } else {
+                stopAudio();
+            }
+        }
+
+        function startAudio() {
+            if (isPlaying) return;
+
+            const baseFreq = parseFloat(freqSlider.value);
+            const offset = parseFloat(offsetInput.value);
+            const panVal = parseFloat(panSlider.value);
+            const wave = waveformSelect.value;
+
+            // Master Gain and Analyser
+            masterGain = audioContext.createGain();
+            masterGain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+            masterGain.gain.exponentialRampToValueAtTime(0.3, audioContext.currentTime + 0.1);
+
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 2048;
+            dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+            masterGain.connect(analyser);
+            analyser.connect(audioContext.destination);
+
+            // Primary Oscillator and Panner
+            oscMain = audioContext.createOscillator();
+            pannerMain = audioContext.createStereoPanner();
+            
+            oscMain.type = wave;
+            oscMain.frequency.setValueAtTime(baseFreq, audioContext.currentTime);
+            pannerMain.pan.setValueAtTime(panVal, audioContext.currentTime);
+            
+            oscMain.connect(pannerMain);
+            pannerMain.connect(masterGain);
+            oscMain.start();
+
+            // Secondary Oscillator (for offset/beat effect)
+            oscSub = audioContext.createOscillator();
+            pannerSub = audioContext.createStereoPanner();
+            
+            oscSub.type = wave;
+            oscSub.frequency.setValueAtTime(baseFreq + offset, audioContext.currentTime);
+            // Opposite pan for the secondary oscillator to create width
+            pannerSub.pan.setValueAtTime(-panVal, audioContext.currentTime); 
+            
+            oscSub.connect(pannerSub);
+            pannerSub.connect(masterGain);
+            oscSub.start();
+
+            isPlaying = true;
+            updateUI(true);
+            drawVisualizer();
+        }
+
+        function stopAudio() {
+            if (!isPlaying) return;
+
+            masterGain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.1);
+            
+            setTimeout(() => {
+                oscMain.stop(); oscSub.stop();
+                oscMain.disconnect(); oscSub.disconnect();
+                pannerMain.disconnect(); pannerSub.disconnect();
+                masterGain.disconnect(); analyser.disconnect();
+                
+                isPlaying = false;
+                updateUI(false);
+            }, 100);
+        }
+
+        function updateAudioParameters() {
+            const baseFreq = parseFloat(freqSlider.value);
+            const offset = parseFloat(offsetInput.value);
+            const panVal = parseFloat(panSlider.value);
+            const wave = waveformSelect.value;
+
+            freqDisplay.innerText = baseFreq;
+
+            if (isPlaying) {
+                oscMain.frequency.setValueAtTime(baseFreq, audioContext.currentTime);
+                oscSub.frequency.setValueAtTime(baseFreq + offset, audioContext.currentTime);
+                oscMain.type = wave;
+                oscSub.type = wave;
+                pannerMain.pan.setValueAtTime(panVal, audioContext.currentTime);
+                pannerSub.pan.setValueAtTime(-panVal, audioContext.currentTime);
+            }
+        }
+
+        function updateUI(active) {
+            if (active) {
+                toggleBtn.classList.replace('btn-start', 'btn-stop');
+                toggleBtn.innerText = "DEACTIVATE AUDIO";
+                statusBadge.style.borderColor = "var(--success)";
+                statusBadge.style.color = "var(--success)";
+                statusBadge.querySelector('.status-dot').style.backgroundColor = "var(--success)";
+                statusBadge.innerHTML = '<span class="status-dot" style="background-color: var(--success);"></span> Audio: Active';
+            } else {
+                toggleBtn.classList.replace('btn-stop', 'btn-start');
+                toggleBtn.innerText = "ACTIVATE AUDIO";
+                statusBadge.style.borderColor = "var(--warning)";
+                statusBadge.style.color = "var(--warning)";
+                statusBadge.querySelector('.status-dot').style.backgroundColor = "var(--warning)";
+                statusBadge.innerHTML = '<span class="status-dot" style="background-color: var(--warning);"></span> Audio: Standby';
+            }
+        }
+
+        function setupVisualizer() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = 300;
+        }
+
+        function drawVisualizer() {
+            if (!isPlaying) return;
+            requestAnimationFrame(drawVisualizer);
+
+            analyser.getByteTimeDomainData(dataArray);
+
+            canvasCtx.fillStyle = "rgba(13, 17, 23, 0.2)";
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+            canvasCtx.lineWidth = 2;
+            canvasCtx.strokeStyle = "var(--accent)";
+            canvasCtx.beginPath();
+
+            const sliceWidth = canvas.width * 1.0 / analyser.frequencyBinCount;
+            let x = 0;
+
+            for (let i = 0; i < analyser.frequencyBinCount; i++) {
+                const v = dataArray[i] / 128.0;
+                const y = v * canvas.height / 2;
+
+                if (i === 0) canvasCtx.moveTo(x, y);
+                else canvasCtx.lineTo(x, y);
+
+                x += sliceWidth;
+            }
+
+            canvasCtx.lineTo(canvas.width, canvas.height / 2);
+            canvasCtx.stroke();
+        }
+    </script>
+</body>
+</html>
+
